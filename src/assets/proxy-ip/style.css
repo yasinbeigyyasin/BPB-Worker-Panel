@@ -1,13 +1,13 @@
 :root {
-    --color-brand-primary: #3b82f6;
-    --color-bg-main: linear-gradient(90deg, #000328, #00458E);
-    --color-bg-card: rgba(15, 23, 42, 0.5);
-    --color-text-primary: #f1f5f9;
-    --color-text-secondary: #aec4e2;
-    --color-border: #60a5fa36;
-    --color-table-active: rgba(2, 6, 23, 0.5);
+    --color-brand-primary: #ef4444;
+    --color-bg-main: linear-gradient(135deg, #09090b 0%, #170a0c 55%, #230d11 100%);
+    --color-bg-card: rgba(24, 24, 27, 0.55);
+    --color-text-primary: #fafafa;
+    --color-text-secondary: #d4d4d8;
+    --color-border: #ef444436;
+    --color-table-active: rgba(9, 9, 11, 0.5);
 
-    --shadow-header: 0.125rem 0.125rem 0.25rem #000328;
+    --shadow-header: 0.125rem 0.125rem 0.25rem #000;
     --shadow-table: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 2px 6px rgba(0, 0, 0, 0.06), 0 12px 30px rgba(0, 0, 0, 0.08);
     
     --space-sm: 0.5rem;
@@ -78,7 +78,7 @@ table {
     border-spacing: 0;
     border-radius: var(--radius-ui);
     overflow: hidden;
-    background: color-mix(in srgb, var(--color-bg-card), #000328 8%);
+    background: color-mix(in srgb, var(--color-bg-card), #09090b 8%);
     box-shadow: var(--shadow-table);
 }
 

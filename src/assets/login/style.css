@@ -1,26 +1,26 @@
 :root {
-    --color-bg-main: linear-gradient(90deg, #000328, #00458E);
-    --color-bg-card: rgba(15, 23, 42, 0.5);
-    --color-bg-input: rgba(2, 6, 23, 0.5);
-    --color-bg-btn: #3b82f629;
+    --color-bg-main: linear-gradient(135deg, #09090b 0%, #170a0c 55%, #230d11 100%);
+    --color-bg-card: rgba(24, 24, 27, 0.55);
+    --color-bg-input: rgba(9, 9, 11, 0.5);
+    --color-bg-btn: #ef444429;
 
-    --color-text-primary: #f1f5f9;
-    --color-text-secondary: #aec4e2;
-    --color-text-btn: #a5ccfc;
+    --color-text-primary: #fafafa;
+    --color-text-secondary: #d4d4d8;
+    --color-text-btn: #fca5a5;
 
-    --color-brand-primary: #3b82f6;
-    --color-brand-hover: #60a5fa;
+    --color-brand-primary: #ef4444;
+    --color-brand-hover: #f87171;
     --color-border-accent: color-mix(in srgb, var(--color-brand-hover), transparent 79%);
 
     --radius-card: 1.5rem;
     --radius-ui: 0.75rem;
     --radius-btn: 1rem;
 
-    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 20px 40px -15px rgba(0, 3, 40, 0.5), 0 35px 60px -15px rgba(0, 69, 142, 0.3);
-    --shadow-input: inset 0 2px 4px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(255, 255, 255, 0.05);
-    --shadow-input-focus: 0 0 0 3px rgba(59, 130, 246, 0.4), 0 8px 20px -4px rgba(59, 130, 246, 0.3);
-    --shadow-header: 0.125rem 0.125rem 0.25rem #000328;
-    --shadow-icon: 0.125rem 0.125rem 0.2rem #000328;
+    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 20px 40px -15px rgba(0, 0, 0, 0.55), 0 35px 60px -15px rgba(153, 27, 27, 0.22);
+    --shadow-input: inset 0 2px 4px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(255, 255, 255, 0.05);
+    --shadow-input-focus: 0 0 0 3px rgba(239, 68, 68, 0.35), 0 8px 20px -4px rgba(239, 68, 68, 0.3);
+    --shadow-header: 0.125rem 0.125rem 0.25rem #000;
+    --shadow-icon: 0.125rem 0.125rem 0.2rem #000;
 
     --space-xl: 1.5rem;
     --space-sm: 0.5rem;
