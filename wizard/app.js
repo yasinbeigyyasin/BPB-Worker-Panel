@@ -146,6 +146,33 @@ async function api(path, { method = 'GET', body, json, label = '' } = {}) {
     return data.result;
 }
 
+// ---------- proxy identity check ----------
+// Makes sure the URL really points at a running Zamn proxy worker (and not
+// the hello-world template, a wrong file pasted into the worker, or an
+// unreachable URL) before spending the user's token on a real request.
+async function probeProxy() {
+    const base = state.proxyUrl.replace(/\/+$/, '');
+    // 1) the root: current proxy code answers with a landing page (CORS-enabled)
+    try {
+        const res = await fetch(base + '/', { cache: 'no-store' });
+        const text = await res.text();
+        if (text.includes('Zamn proxy worker is running')) return;
+    } catch { /* blocked or broken root — fall through to the path probe */ }
+    // 2) any API path: a running proxy relays it to Cloudflare and adds CORS
+    //    headers, so even an auth-less answer is readable here
+    try {
+        const res = await fetch(base + '/user/tokens/verify', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.success === false) return; // relay works (older proxy version)
+    } catch { /* fall through */ }
+    throw new Error(
+        'the worker at this URL is not running the Zamn proxy code. ' +
+        'Open the URL in your browser to see what it returns, then in the Cloudflare dashboard: ' +
+        'Workers & Pages → your worker → Edit code → select all → delete → paste the exact contents ' +
+        'of proxy-worker.js → Deploy.'
+    );
+}
+
 // ---------- step 1 : token ----------
 $('togglePassword').addEventListener('click', () => {
     const input = $('apiToken');
