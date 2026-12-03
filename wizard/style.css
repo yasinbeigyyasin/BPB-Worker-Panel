@@ -238,6 +238,17 @@ textarea.input {
     white-space: nowrap;
 }
 
+.statusline {
+    min-height: 1.4rem;
+    font-size: 0.88rem;
+    color: var(--color-text-muted);
+    word-break: break-word;
+}
+
+.statusline.ok { color: var(--color-ok); }
+.statusline.warn { color: var(--color-warn); }
+.statusline.err { color: var(--color-err); }
+
 .status.ok { color: var(--color-ok); }
 .status.err { color: var(--color-err); }
 .status.warn { color: var(--color-warn); }

@@ -16,6 +16,15 @@ const state = {
     nameFree: null
 };
 
+// never fail silently: surface unexpected script errors in step 1
+window.addEventListener('error', (event) => {
+    const status = document.getElementById('stepStatus');
+    if (status) {
+        status.textContent = `✖ Script error: ${event.message}`;
+        status.className = 'statusline err';
+    }
+});
+
 // ---------- helpers ----------
 function log(message, cls = '') {
     const el = $('log');
@@ -25,6 +34,14 @@ function log(message, cls = '') {
     line.textContent = message;
     el.appendChild(line);
     el.scrollTop = el.scrollHeight;
+
+    // mirror the latest line next to the action button so feedback
+    // is always visible where the user is looking
+    const status = $('stepStatus');
+    if (status) {
+        status.textContent = message;
+        status.className = `statusline ${cls}`;
+    }
 }
 
 function unlock(stepId) {
@@ -76,7 +93,9 @@ $('verifyBtn').addEventListener('click', async () => {
     }
 
     const btn = $('verifyBtn');
+    const originalLabel = btn.innerHTML;
     btn.disabled = true;
+    btn.textContent = 'Verifying…';
     $('log').innerHTML = '';
     log('Verifying API token…');
 
@@ -97,7 +116,7 @@ $('verifyBtn').addEventListener('click', async () => {
             option.textContent = `${account.name} (${account.id.slice(0, 8)}…)`;
             select.appendChild(option);
         }
-        selectAccount(accounts[0]);
+        await selectAccount(accounts[0]);
         log(`✔ ${accounts.length} account(s) available.`, 'ok');
 
         try {
@@ -108,15 +127,16 @@ $('verifyBtn').addEventListener('click', async () => {
         }
         $('accountEmail').value = state.email || '—';
 
-        await loadSubdomain();
-        await checkName();
         unlock('step-2');
         unlock('step-3');
         unlock('step-4');
+        log('✔ Connected! Continue with step 2 below.', 'ok');
+        $('step-2').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (error) {
         log(`✖ ${error.message}`, 'err');
     } finally {
         btn.disabled = false;
+        btn.innerHTML = originalLabel;
     }
 });
 
