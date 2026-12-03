@@ -16,7 +16,7 @@ export function buildRoutingRules(isWarp: boolean): Route {
         },
         {
             clash_mode: 'Global',
-            outbound: '✅ Selector'
+            outbound: '🎯 Selector'
         },
         {
             action: 'sniff'
@@ -85,7 +85,7 @@ export function buildRoutingRules(isWarp: boolean): Route {
         rules,
         rule_set: ruleSets.omitEmpty(),
         auto_detect_interface: true,
-        final: '✅ Selector'
+        final: '🎯 Selector'
     };
 }
 
