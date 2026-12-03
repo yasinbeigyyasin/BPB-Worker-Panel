@@ -22,13 +22,39 @@
             </div>
         </header>
 
-        <!-- STEP 1 : Cloudflare token -->
+        <!-- STEP 1 : Cloudflare connection -->
         <section class="step" id="step-1">
             <div class="step-head">
                 <span class="step-num">1</span>
-                <h2>Cloudflare API token</h2>
+                <h2>Connect your Cloudflare account</h2>
             </div>
             <div class="step-body">
+                <details class="help" id="proxyHelp" open>
+                    <summary>🔧 First time only — create the tiny “Zamn proxy” worker (≈2 minutes)</summary>
+                    <p>Browsers are not allowed to talk to <code>api.cloudflare.com</code> directly (the Cloudflare
+                        API sends no CORS headers), so the wizard relays API calls through a tiny worker that runs
+                        on <b>your own Cloudflare account</b>. It is stateless — nothing is stored or logged.</p>
+                    <ol>
+                        <li>Open <a href="https://dash.cloudflare.com/?to=/:account/workers" target="_blank"
+                                rel="noopener">Workers&nbsp;&amp;&nbsp;Pages</a> in your Cloudflare dashboard and
+                            press <b>Create</b>.</li>
+                        <li>Choose <b>Create Worker</b>, name it <code>zamn-proxy</code>, press <b>Deploy</b>.</li>
+                        <li>Open the worker, press <b>Edit code</b>, delete everything, and paste the code below.</li>
+                        <li>Press <b>Deploy</b>, then copy the worker URL — it looks like
+                            <code>https://zamn-proxy.&lt;your-subdomain&gt;.workers.dev</code>.</li>
+                    </ol>
+                    <div class="code-row">
+                        <button id="copyProxyBtn" type="button" class="btn ghost">copy code</button>
+                        <pre id="proxyCode" class="code">Loading proxy worker code…</pre>
+                    </div>
+                </details>
+
+                <label>Proxy worker URL
+                    <input id="proxyUrl" type="text" class="input"
+                        placeholder="https://zamn-proxy.your-subdomain.workers.dev" autocomplete="off"
+                        spellcheck="false">
+                </label>
+
                 <div class="input-row">
                     <input id="apiToken" type="password" class="input" placeholder="Paste your Cloudflare API token"
                         autocomplete="off" spellcheck="false">
@@ -46,9 +72,10 @@
                     </ul>
                     <p>Create one at <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank"
                             rel="noopener">dash.cloudflare.com → API tokens</a>.</p>
-                    <p class="privacy">🔒 Your token is used only inside this page, directly against the Cloudflare
-                        API, and is embedded in the worker script on <i>your</i> account (the panel needs it for
-                        account features). It is never sent to any other server — this site has no backend.</p>
+                    <p class="privacy">🔒 Your token is sent only to the proxy worker on <i>your own</i> Cloudflare
+                        account, which forwards it to the Cloudflare API. It is embedded in the panel worker script
+                        on your account (the panel needs it for account features). This site has no backend and
+                        stores nothing.</p>
                 </details>
             </div>
         </section>
@@ -159,7 +186,7 @@
             </div>
         </section>
 
-        <footer class="footer">Zamn Panel — open-source fork of BPB Worker Panel • fully client-side • no storage</footer>
+        <footer class="footer">Zamn Panel — open-source fork of BPB Worker Panel • client-side wizard • your own proxy worker • no storage</footer>
     </div>
     <script src="./app.js"></script>
 </body>

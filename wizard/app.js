@@ -4,10 +4,10 @@
 // Deploys the pre-built Zamn worker (served next to this page as ./worker.js,
 // rebuilt automatically by GitHub Actions on every push).
 
-const API = 'https://api.cloudflare.com/client/v4';
 const $ = (id) => document.getElementById(id);
 
 const state = {
+    proxyUrl: '',
     token: '',
     accountId: '',
     accountName: '',
@@ -15,6 +15,33 @@ const state = {
     subdomain: '',
     nameFree: null
 };
+
+// ---------- step 1 : proxy worker ----------
+// Restore a previously used proxy URL
+try {
+    const saved = localStorage.getItem('zamnProxyUrl');
+    if (saved) {
+        state.proxyUrl = saved;
+        $('proxyUrl').value = saved;
+    }
+} catch { /* storage unavailable */ }
+
+// Show the proxy worker source with a copy button
+fetch(new URL('proxy-worker.js', window.location.href), { cache: 'no-store' })
+    .then(response => response.text())
+    .then(code => { $('proxyCode').textContent = code; })
+    .catch(() => { $('proxyCode').textContent = '// could not load proxy-worker.js — refresh the page'; });
+
+$('copyProxyBtn').addEventListener('click', async () => {
+    const button = $('copyProxyBtn');
+    try {
+        await navigator.clipboard.writeText($('proxyCode').textContent);
+        button.textContent = '✔ copied';
+    } catch {
+        button.textContent = 'press Ctrl+C';
+    }
+    setTimeout(() => { button.textContent = 'copy code'; }, 1600);
+});
 
 // never fail silently: surface unexpected script errors in step 1
 window.addEventListener('error', (event) => {
@@ -68,6 +95,9 @@ const PATH_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 const PASS_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@$&*_-+;:,.';
 
 async function api(path, { method = 'GET', body, json, label = '' } = {}) {
+    if (!state.proxyUrl) {
+        throw new Error('set the proxy worker URL first (step 1).');
+    }
     const headers = { Authorization: `Bearer ${state.token}` };
     let payload = body;
     if (json !== undefined) {
@@ -76,26 +106,36 @@ async function api(path, { method = 'GET', body, json, label = '' } = {}) {
     }
 
     const where = label ? `${label}: ` : '';
+    const base = state.proxyUrl.replace(/\/+$/, '');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 25000);
     let res;
     try {
-        res = await fetch(API + path, { method, headers, body: payload, signal: ctrl.signal });
+        res = await fetch(base + path, { method, headers, body: payload, signal: ctrl.signal });
     } catch (error) {
         if (error && error.name === 'AbortError') {
             throw new Error(`${where}the request timed out after 25 seconds — press the button again to retry.`);
         }
         throw new Error(
-            `${where}could not reach the Cloudflare API (${error.message}). ` +
-            'This is a network-level problem, not a token problem: check your internet ' +
-            'connection, disable VPN/ad-blocker extensions for this page, or change your ' +
-            'VPN server — api.cloudflare.com must be reachable from your browser.'
+            `${where}could not reach your proxy worker (${error.message}). ` +
+            'Check that the proxy URL is correct, that the worker was deployed, ' +
+            'and that your browser can open the worker URL directly.'
         );
     } finally {
         clearTimeout(timer);
     }
     let data = {};
     try { data = await res.json(); } catch { /* empty body */ }
+
+    // a Cloudflare API answer always contains "success"; anything else means
+    // the URL is not the Zamn proxy worker (e.g. the default hello-world code)
+    if (data.success === undefined && data.errors === undefined) {
+        const error = new Error(
+            `${where}the response is not from the Cloudflare API — did you paste the Zamn proxy code into the worker and press Deploy?`
+        );
+        error.status = res.status;
+        throw error;
+    }
 
     if (!res.ok || data.success === false) {
         const message = (data.errors || []).map(e => e.message).join(' • ') || `HTTP ${res.status} on ${path}`;
@@ -113,17 +153,24 @@ $('togglePassword').addEventListener('click', () => {
 });
 
 $('verifyBtn').addEventListener('click', async () => {
+    state.proxyUrl = $('proxyUrl').value.trim();
+    if (!/^https:\/\/[^\s/]+\.[^\s/]+/i.test(state.proxyUrl)) {
+        log('✖ Proxy worker URL must be a valid https:// URL — e.g. https://zamn-proxy.your-subdomain.workers.dev', 'err');
+        return;
+    }
     state.token = $('apiToken').value.trim();
     if (!state.token) {
         log('✖ Please paste your Cloudflare API token.', 'err');
         return;
     }
+    try { localStorage.setItem('zamnProxyUrl', state.proxyUrl); } catch { /* storage unavailable */ }
 
     const btn = $('verifyBtn');
     const originalLabel = btn.innerHTML;
     btn.disabled = true;
     btn.textContent = 'Verifying…';
     $('log').innerHTML = '';
+    log(`Using proxy: ${state.proxyUrl}`);
     log('Verifying API token…');
 
     try {

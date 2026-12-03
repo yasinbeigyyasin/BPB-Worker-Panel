@@ -2,7 +2,9 @@ name: Zamn Pages — Wizard + Worker
 
 # Builds the Zamn worker and publishes the Deploy Wizard + worker.js bundle
 # to GitHub Pages. The wizard (client-side app) then deploys the freshest
-# worker bundle to any Cloudflare account with one click.
+# worker bundle to any Cloudflare account with one click, relaying API calls
+# through a tiny proxy worker the user creates on their own account
+# (browsers cannot call api.cloudflare.com directly — no CORS headers).
 
 on:
   push:
@@ -23,39 +25,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    outputs:
-      diag_preflight: ${{ steps.diag.outputs.preflight }}
-      diag_verify_get: ${{ steps.diag.outputs.verify_get }}
-      diag_accounts_get: ${{ steps.diag.outputs.accounts_get }}
-      diag_ips_get: ${{ steps.diag.outputs.ips_get }}
-      diag_smoke: ${{ steps.diag.outputs.smoke_test }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: CORS diagnostics (temporary)
-        id: diag
-        run: |
-          set +e
-          set +o pipefail
-          mkdir -p .diag
-          : > .diag/cors.txt
-          probe() {
-            local name="$1"; shift
-            local out summary
-            out=$(curl -sS -D - -o /dev/null --max-time 20 "$@" 2>&1)
-            summary=$(printf '%s\n' "$out" | { grep -iE '^HTTP/|^access-control-|^curl' || echo "NO_HEADERS_SEEN"; } | tr -d '\r' | paste -sd '; ' - | cut -c1-400)
-            echo "${name}=${summary}" >> "$GITHUB_OUTPUT"
-            printf '%s\n' "${name}=${summary}" >> .diag/cors.txt
-          }
-          probe preflight -X OPTIONS 'https://api.cloudflare.com/client/v4/user/tokens/verify' -H 'Origin: https://yasinbeigyyasin.github.io' -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: authorization'
-          probe verify_get 'https://api.cloudflare.com/client/v4/user/tokens/verify' -H 'Origin: https://yasinbeigyyasin.github.io' -H 'Authorization: Bearer dummy'
-          probe accounts_get 'https://api.cloudflare.com/client/v4/accounts?per_page=1' -H 'Origin: https://yasinbeigyyasin.github.io' -H 'Authorization: Bearer dummy'
-          probe ips_get 'https://api.cloudflare.com/client/v4/ips' -H 'Origin: https://yasinbeigyyasin.github.io'
-          echo "smoke_test=outputs_work" >> "$GITHUB_OUTPUT"
-          exit 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -74,10 +46,9 @@ jobs:
       - name: Assemble Pages site
         run: |
           mkdir -p _site
-          cp wizard/index.html wizard/app.js wizard/style.css _site/
+          cp wizard/index.html wizard/app.js wizard/style.css wizard/proxy-worker.js _site/
           cp dist/worker.js _site/worker.js
           cp src/assets/favicon.ico _site/favicon.ico
-          cp .diag/cors.txt _site/cors.txt || true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

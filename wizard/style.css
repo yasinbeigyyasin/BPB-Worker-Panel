@@ -257,6 +257,52 @@ textarea.input {
     font-size: 0.88rem;
 }
 
+.help ol {
+    margin: 0.5rem 0;
+    padding-left: 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.help code {
+    background: var(--color-bg-input);
+    border: 1px solid var(--color-border-ui);
+    border-radius: 0.35rem;
+    padding: 0.05rem 0.35rem;
+    font-size: 0.8rem;
+}
+
+.code-row {
+    position: relative;
+    margin-top: 0.6rem;
+}
+
+.code-row .btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 1;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.78rem;
+    background: rgba(9, 9, 11, 0.85);
+}
+
+pre.code {
+    background: rgba(9, 9, 11, 0.75);
+    border: 1px solid var(--color-border-ui);
+    border-radius: var(--radius-ui);
+    padding: 0.9rem 1rem;
+    font-family: ui-monospace, "Cascadia Mono", monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre;
+    color: var(--color-text-secondary);
+    margin: 0;
+}
+
 .help summary {
     cursor: pointer;
     color: var(--color-text-btn);
