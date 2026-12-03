@@ -365,6 +365,14 @@ async function deploy() {
     if (!subdomain.includes('.workers.dev')) return log('✖ Workers.dev subdomain must look like your-sub.workers.dev', 'err');
     if (!uuid || !trPass || !securePath) return log('✖ Credentials must not be empty.', 'err');
 
+    // deploying a panel worker under the proxy's own name would overwrite
+    // (and kill) the proxy — refuse instead of destroying the connection
+    let proxyWorkerName = '';
+    try { proxyWorkerName = new URL(state.proxyUrl).hostname.split('.')[0]; } catch { /* ignore */ }
+    if (proxyWorkerName && proxyWorkerName === name) {
+        return log('✖ The panel worker name must differ from the proxy worker name — deploying now would overwrite your proxy. Change the worker name in step 2 (or create a second worker for the proxy).', 'err');
+    }
+
     btn.disabled = true;
     $('log').innerHTML = '';
     unlock('step-4');
