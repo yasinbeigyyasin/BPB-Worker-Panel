@@ -30,6 +30,34 @@ const CORS_HEADERS = {
 	'Access-Control-Max-Age': '86400'
 };
 
+// friendly page shown when someone opens the worker URL in a browser
+const LANDING_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zamn proxy worker</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#09090b,#230d11);color:#d4d4d8;font-family:system-ui,sans-serif}
+.card{max-width:560px;margin:1rem;padding:2rem;border:1px solid #ef444436;border-radius:1.25rem;background:rgba(24,24,27,.55);line-height:1.7}
+h1{color:#fafafa;font-size:1.3rem;margin:0 0 .8rem}
+code{background:#09090bcc;border:1px solid #3f3f46;border-radius:.35rem;padding:.1rem .4rem;font-size:.85em}
+.ok{color:#3fb950}
+a{color:#f87171}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>🔴 Zamn proxy worker is running</h1>
+<p>This worker is healthy: it relays requests to the <code>api.cloudflare.com</code> API.</p>
+<p>Now copy this page's URL, paste it into the <b>Proxy worker URL</b> field of the
+<a href="https://yasinbeigyyasin.github.io/BPB-Worker-Panel/">Zamn Deploy Wizard</a>,
+add your Cloudflare API token and press <b>Verify &amp; continue</b>.</p>
+<p class="ok">✔ Nothing else to do here — the wizard talks to this worker on specific API paths, not to this page.</p>
+</div>
+</body>
+</html>`;
+
 export default {
 	async fetch(request) {
 		// answer CORS preflight requests
@@ -38,6 +66,15 @@ export default {
 		}
 
 		const url = new URL(request.url);
+
+		// opening the worker root in a browser: show a status page instead
+		// of forwarding a route-less request to the Cloudflare API
+		if (url.pathname === '/' || url.pathname === '') {
+			return new Response(LANDING_HTML, {
+				headers: { 'Content-Type': 'text/html; charset=utf-8' }
+			});
+		}
+
 		const target = CF_API + url.pathname + url.search;
 
 		const headers = new Headers();
