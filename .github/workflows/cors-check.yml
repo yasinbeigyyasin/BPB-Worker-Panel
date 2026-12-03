@@ -1,0 +1,38 @@
+name: CORS check (temporary diagnostic)
+
+on: workflow_dispatch
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: OPTIONS preflight for verify endpoint
+        run: |
+          echo "=== OPTIONS /user/tokens/verify ==="
+          curl -sS -D - -o /dev/null -X OPTIONS 'https://api.cloudflare.com/client/v4/user/tokens/verify' \
+            -H 'Origin: https://yasinbeigyyasin.github.io' \
+            -H 'Access-Control-Request-Method: GET' \
+            -H 'Access-Control-Request-Headers: authorization' || echo "curl failed"
+      - name: GET verify endpoint with Origin + dummy auth
+        run: |
+          echo "=== GET /user/tokens/verify ==="
+          curl -sS -D - -o /dev/null 'https://api.cloudflare.com/client/v4/user/tokens/verify' \
+            -H 'Origin: https://yasinbeigyyasin.github.io' \
+            -H 'Authorization: Bearer dummy' || echo "curl failed"
+      - name: GET accounts endpoint with Origin
+        run: |
+          echo "=== GET /accounts ==="
+          curl -sS -D - -o /dev/null 'https://api.cloudflare.com/client/v4/accounts?per_page=1' \
+            -H 'Origin: https://yasinbeigyyasin.github.io' \
+            -H 'Authorization: Bearer dummy' || echo "curl failed"
+      - name: GET workers subdomain endpoint with Origin
+        run: |
+          echo "=== GET /accounts/x/workers/subdomain ==="
+          curl -sS -D - -o /dev/null 'https://api.cloudflare.com/client/v4/accounts/abc/workers/subdomain' \
+            -H 'Origin: https://yasinbeigyyasin.github.io' \
+            -H 'Authorization: Bearer dummy' || echo "curl failed"
+      - name: GET public ips endpoint with Origin
+        run: |
+          echo "=== GET /ips ==="
+          curl -sS -D - -o /dev/null 'https://api.cloudflare.com/client/v4/ips' \
+            -H 'Origin: https://yasinbeigyyasin.github.io' || echo "curl failed"
