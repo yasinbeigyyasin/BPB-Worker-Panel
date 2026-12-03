@@ -25,6 +25,15 @@ window.addEventListener('error', (event) => {
     }
 });
 
+window.addEventListener('unhandledrejection', (event) => {
+    const status = document.getElementById('stepStatus');
+    const reason = event.reason;
+    if (status && reason) {
+        status.textContent = `✖ Unexpected error: ${reason.message || reason}`;
+        status.className = 'statusline err';
+    }
+});
+
 // ---------- helpers ----------
 function log(message, cls = '') {
     const el = $('log');
@@ -58,7 +67,7 @@ function randString(charset, min, max) {
 const PATH_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const PASS_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@$&*_-+;:,.';
 
-async function api(path, { method = 'GET', body, json } = {}) {
+async function api(path, { method = 'GET', body, json, label = '' } = {}) {
     const headers = { Authorization: `Bearer ${state.token}` };
     let payload = body;
     if (json !== undefined) {
@@ -66,13 +75,31 @@ async function api(path, { method = 'GET', body, json } = {}) {
         payload = JSON.stringify(json);
     }
 
-    const res = await fetch(API + path, { method, headers, body: payload });
+    const where = label ? `${label}: ` : '';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
+    let res;
+    try {
+        res = await fetch(API + path, { method, headers, body: payload, signal: ctrl.signal });
+    } catch (error) {
+        if (error && error.name === 'AbortError') {
+            throw new Error(`${where}the request timed out after 25 seconds — press the button again to retry.`);
+        }
+        throw new Error(
+            `${where}could not reach the Cloudflare API (${error.message}). ` +
+            'This is a network-level problem, not a token problem: check your internet ' +
+            'connection, disable VPN/ad-blocker extensions for this page, or change your ' +
+            'VPN server — api.cloudflare.com must be reachable from your browser.'
+        );
+    } finally {
+        clearTimeout(timer);
+    }
     let data = {};
     try { data = await res.json(); } catch { /* empty body */ }
 
     if (!res.ok || data.success === false) {
         const message = (data.errors || []).map(e => e.message).join(' • ') || `HTTP ${res.status} on ${path}`;
-        const error = new Error(message);
+        const error = new Error(where + message);
         error.status = res.status;
         throw error;
     }
@@ -100,11 +127,11 @@ $('verifyBtn').addEventListener('click', async () => {
     log('Verifying API token…');
 
     try {
-        const verification = await api('/user/tokens/verify');
+        const verification = await api('/user/tokens/verify', { label: 'Token check' });
         if (verification.status !== 'active') throw new Error(`Token status is "${verification.status}".`);
         log('✔ Token is active.', 'ok');
 
-        const accounts = await api('/accounts');
+        const accounts = await api('/accounts', { label: 'Account list' });
         if (!accounts?.length) throw new Error('This token cannot see any Cloudflare account.');
         state.accountList = accounts;
 
@@ -120,7 +147,7 @@ $('verifyBtn').addEventListener('click', async () => {
         log(`✔ ${accounts.length} account(s) available.`, 'ok');
 
         try {
-            state.email = (await api('/user')).email || '';
+            state.email = (await api('/user', { label: 'User details' })).email || '';
         } catch {
             state.email = '';
             log('⚠ Could not read user email (optional scope missing) — continuing.', 'warn');
@@ -157,7 +184,7 @@ async function selectAccount(account) {
 // ---------- step 2 : subdomain & name ----------
 async function loadSubdomain() {
     try {
-        const result = await api(`/accounts/${state.accountId}/workers/subdomain`);
+        const result = await api(`/accounts/${state.accountId}/workers/subdomain`, { label: 'Subdomain lookup' });
         state.subdomain = `${result.subdomain}.workers.dev`;
         $('subdomain').value = state.subdomain;
         $('createSubBtn').classList.add('hidden');
@@ -218,7 +245,7 @@ async function checkName() {
     status.textContent = 'checking…';
     status.className = 'status';
     try {
-        await api(`/accounts/${state.accountId}/workers/scripts/${name}`);
+        await api(`/accounts/${state.accountId}/workers/scripts/${name}`, { label: 'Name check' });
         status.textContent = 'name taken — pick another';
         status.className = 'status err';
     } catch (error) {
@@ -271,14 +298,20 @@ async function deploy() {
         log('① Creating KV namespace…');
         const kv = await api(`/accounts/${state.accountId}/storage/kv/namespaces`, {
             method: 'POST',
-            json: { title: `zamn-${name}-${Date.now()}` }
+            json: { title: `zamn-${name}-${Date.now()}` },
+            label: 'KV namespace'
         });
         log(`✔ KV namespace created (${kv.id}).`, 'ok');
 
         log('② Fetching latest Zamn worker bundle…');
-        const bundleResponse = await fetch(new URL('worker.js', window.location.href), { cache: 'no-store' });
-        if (!bundleResponse.ok) throw new Error(`Could not fetch worker.js (HTTP ${bundleResponse.status}).`);
-        const scriptText = await bundleResponse.text();
+        let scriptText;
+        try {
+            const bundleResponse = await fetch(new URL('worker.js', window.location.href), { cache: 'no-store' });
+            if (!bundleResponse.ok) throw new Error(`Could not fetch worker.js (HTTP ${bundleResponse.status}).`);
+            scriptText = await bundleResponse.text();
+        } catch (error) {
+            throw new Error(`could not download worker.js from this site (${error.message}). Reload the page and try again.`);
+        }
         log(`✔ Bundle loaded (${(scriptText.length / 1024).toFixed(0)} KB).`, 'ok');
 
         const embededSettings = {
@@ -314,13 +347,14 @@ async function deploy() {
         const form = new FormData();
         form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
         form.append('worker.js', new Blob([finalScript], { type: 'application/javascript+module' }), 'worker.js');
-        await api(`/accounts/${state.accountId}/workers/scripts/${name}`, { method: 'PUT', body: form });
+        await api(`/accounts/${state.accountId}/workers/scripts/${name}`, { method: 'PUT', body: form, label: 'Worker upload' });
         log('✔ Worker uploaded.', 'ok');
 
         log('④ Enabling workers.dev subdomain…');
         await api(`/accounts/${state.accountId}/workers/scripts/${name}/subdomain`, {
             method: 'POST',
-            json: { enabled: true, previews_enabled: true }
+            json: { enabled: true, previews_enabled: true },
+            label: 'Enable workers.dev'
         });
         log('✔ workers.dev enabled.', 'ok');
 
