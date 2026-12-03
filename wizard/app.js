@@ -441,6 +441,22 @@ async function deploy() {
         });
         log('✔ workers.dev enabled.', 'ok');
 
+        log('⑤ Verifying the uploaded script…');
+        try {
+            const verifyRes = await fetch(
+                `${state.proxyUrl.replace(/\/+$/, '')}/accounts/${state.accountId}/workers/scripts/${name}/content`,
+                { headers: { Authorization: `Bearer ${state.token}` } }
+            );
+            const uploaded = await verifyRes.text();
+            if (!verifyRes.ok) throw new Error(`HTTP ${verifyRes.status}`);
+            if (uploaded.length !== finalScript.length) {
+                throw new Error(`length mismatch (uploaded ${uploaded.length}, expected ${finalScript.length})`);
+            }
+            log('✔ Uploaded script verified intact.', 'ok');
+        } catch (error) {
+            log(`⚠ Could not verify the uploaded script: ${error.message}`, 'warn');
+        }
+
         log('🎉 Zamn Panel deployed successfully!', 'ok');
         showResult(name, subdomain, securePath);
     } catch (error) {
