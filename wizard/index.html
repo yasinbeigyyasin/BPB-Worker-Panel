@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zamn Panel — Deploy Wizard</title>
+    <link id="favicon" rel="icon" type="image/x-icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+    <div class="page">
+        <header class="header">
+            <img id="header-logo" src="./favicon.ico" alt="Zamn Logo" width="48" height="48">
+            <div>
+                <h1>Zamn Panel <span class="badge">Deploy Wizard</span></h1>
+                <p class="tagline">Builds the complete Zamn worker on your own Cloudflare account — in one click.</p>
+            </div>
+        </header>
+
+        <!-- STEP 1 : Cloudflare token -->
+        <section class="step" id="step-1">
+            <div class="step-head">
+                <span class="step-num">1</span>
+                <h2>Cloudflare API token</h2>
+            </div>
+            <div class="step-body">
+                <div class="input-row">
+                    <input id="apiToken" type="password" class="input" placeholder="Paste your Cloudflare API token"
+                        autocomplete="off" spellcheck="false">
+                    <button id="togglePassword" type="button" class="btn ghost" title="Show / hide">👁</button>
+                    <button id="verifyBtn" type="button" class="btn primary">Verify &amp; continue</button>
+                </div>
+                <details class="help">
+                    <summary>Which token permissions are needed?</summary>
+                    <ul>
+                        <li><b>Account → Workers Scripts → Edit</b> (upload the worker)</li>
+                        <li><b>Account → Workers KV Storage → Edit</b> (create the panel KV namespace)</li>
+                        <li><b>Account → Account Settings → Read</b> (list accounts / subdomain)</li>
+                        <li><b>User → User Details → Read</b> (optional, email shown in the script header)</li>
+                    </ul>
+                    <p>Create one at <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank"
+                            rel="noopener">dash.cloudflare.com → API tokens</a>.</p>
+                    <p class="privacy">🔒 Your token is used only inside this page, directly against the Cloudflare
+                        API, and is embedded in the worker script on <i>your</i> account (the panel needs it for
+                        account features). It is never sent to any other server — this site has no backend.</p>
+                </details>
+            </div>
+        </section>
+
+        <!-- STEP 2 : account & worker -->
+        <section class="step locked" id="step-2">
+            <div class="step-head">
+                <span class="step-num">2</span>
+                <h2>Account &amp; worker</h2>
+            </div>
+            <div class="step-body">
+                <div class="grid">
+                    <label>Cloudflare account
+                        <select id="accountSelect" class="input"></select>
+                    </label>
+                    <label>Worker name
+                        <span class="row">
+                            <input id="workerName" type="text" class="input" value="zamn-worker" spellcheck="false">
+                            <span id="nameStatus" class="status"></span>
+                        </span>
+                    </label>
+                </div>
+                <div class="grid">
+                    <label>workers.dev subdomain
+                        <span class="row">
+                            <input id="subdomain" type="text" class="input" placeholder="your-sub.workers.dev"
+                                spellcheck="false">
+                            <button id="createSubBtn" type="button" class="btn ghost hidden">Generate random</button>
+                        </span>
+                    </label>
+                    <label>Detected account email
+                        <input id="accountEmail" type="text" class="input" readonly>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 3 : panel credentials -->
+        <section class="step locked" id="step-3">
+            <div class="step-head">
+                <span class="step-num">3</span>
+                <h2>Panel credentials</h2>
+            </div>
+            <div class="step-body">
+                <div class="grid">
+                    <label>VLESS UUID
+                        <span class="row">
+                            <input id="uuid" type="text" class="input" spellcheck="false">
+                            <button type="button" class="btn ghost" data-rand="uuid" title="Regenerate">⟳</button>
+                        </span>
+                    </label>
+                    <label>Trojan password
+                        <span class="row">
+                            <input id="trPass" type="text" class="input" spellcheck="false">
+                            <button type="button" class="btn ghost" data-rand="pass" title="Regenerate">⟳</button>
+                        </span>
+                    </label>
+                    <label>Secure path
+                        <span class="row">
+                            <input id="securePath" type="text" class="input" spellcheck="false">
+                            <button type="button" class="btn ghost" data-rand="path" title="Regenerate">⟳</button>
+                        </span>
+                    </label>
+                </div>
+                <details class="help">
+                    <summary>Advanced (optional)</summary>
+                    <div class="grid">
+                        <label>Proxy IPs (one per line)
+                            <textarea id="proxyIPs" class="input" rows="3"
+                                placeholder="[2a02:898:146:64::]"></textarea>
+                        </label>
+                        <label>DoH URL
+                            <input id="dohUrl" type="text" class="input"
+                                value="https://cloudflare-dns.com/dns-query">
+                        </label>
+                        <label>Fallback domain
+                            <input id="fallback" type="text" class="input" placeholder="(empty)">
+                        </label>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- STEP 4 : deploy -->
+        <section class="step locked" id="step-4">
+            <div class="step-head">
+                <span class="step-num">4</span>
+                <h2>Deploy</h2>
+            </div>
+            <div class="step-body">
+                <button id="deployBtn" type="button" class="btn primary big">🔴 Deploy Zamn Panel</button>
+                <pre id="log" class="log hidden"></pre>
+            </div>
+        </section>
+
+        <!-- STEP 5 : result -->
+        <section class="step locked" id="step-5">
+            <div class="step-head">
+                <span class="step-num">5</span>
+                <h2>Your panel is live</h2>
+            </div>
+            <div class="step-body">
+                <a id="panelLink" class="btn primary big" target="_blank" rel="noopener">Open panel ↗</a>
+                <div id="subLinks" class="sublinks"></div>
+                <p class="privacy">First visit opens the panel without a password — set one under
+                    <b>Admin settings → Reset password</b>. Every future worker update can be re-deployed from this
+                    page with the same token.</p>
+            </div>
+        </section>
+
+        <footer class="footer">Zamn Panel — open-source fork of BPB Worker Panel • fully client-side • no storage</footer>
+    </div>
+    <script src="./app.js"></script>
+</body>
+
+</html>

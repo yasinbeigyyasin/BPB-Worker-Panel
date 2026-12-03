@@ -1,0 +1,65 @@
+name: Zamn Pages — Wizard + Worker
+
+# Builds the Zamn worker and publishes the Deploy Wizard + worker.js bundle
+# to GitHub Pages. The wizard (client-side app) then deploys the freshest
+# worker bundle to any Cloudflare account with one click.
+
+on:
+  push:
+    branches:
+      - arena/614805e9-bpb-worker-panel
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type check
+        run: npm run check
+
+      - name: Build worker
+        run: npm run build
+
+      - name: Assemble Pages site
+        run: |
+          mkdir -p _site
+          cp wizard/index.html wizard/app.js wizard/style.css _site/
+          cp dist/worker.js _site/worker.js
+          cp src/assets/favicon.ico _site/favicon.ico
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -6,6 +6,8 @@
 !src/**
 !scripts/
 !scripts/build.js
+!wizard/
+!wizard/**
 !.github/
 !.github/**
 !README_fa.md
