@@ -38,16 +38,15 @@ jobs:
       - name: CORS diagnostics (temporary)
         id: diag
         run: |
+          set +e
+          set +o pipefail
           mkdir -p .diag
           : > .diag/cors.txt
           probe() {
             local name="$1"; shift
             local out summary
-            out=$(curl -sS -D - -o /dev/null --max-time 20 "$@" 2>&1) || out="CURL_FAIL ${out}"
-            summary=$(printf '%s\n' "$out" | grep -iE '^HTTP/|^access-control-|^curl_fail' | tr -d '\r' | paste -sd '; ' - | cut -c1-400)
-            if [ -z "$summary" ]; then
-              summary="NO_MATCH: $(printf '%s\n' "$out" | head -3 | tr -d '\r\n' | cut -c1-300)"
-            fi
+            out=$(curl -sS -D - -o /dev/null --max-time 20 "$@" 2>&1)
+            summary=$(printf '%s\n' "$out" | { grep -iE '^HTTP/|^access-control-|^curl' || echo "NO_HEADERS_SEEN"; } | tr -d '\r' | paste -sd '; ' - | cut -c1-400)
             echo "${name}=${summary}" >> "$GITHUB_OUTPUT"
             printf '%s\n' "${name}=${summary}" >> .diag/cors.txt
           }
@@ -61,7 +60,8 @@ jobs:
           git config user.email "diag@localhost"
           git add .diag/cors.txt
           git commit -q -m "diag: CORS probe results [skip ci]" || true
-          git push -q origin "HEAD:refs/heads/arena/614805e9-bpb-worker-panel" || echo "push failed"
+          git push -q origin "HEAD:refs/heads/arena/614805e9-bpb-worker-panel" || true
+          exit 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
