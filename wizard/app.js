@@ -174,6 +174,7 @@ $('verifyBtn').addEventListener('click', async () => {
     log('Verifying API token…');
 
     try {
+        await probeProxy();
         const verification = await api('/user/tokens/verify', { label: 'Token check' });
         if (verification.status !== 'active') throw new Error(`Token status is "${verification.status}".`);
         log('✔ Token is active.', 'ok');

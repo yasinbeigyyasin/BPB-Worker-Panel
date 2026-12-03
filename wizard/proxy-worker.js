@@ -68,10 +68,11 @@ export default {
 		const url = new URL(request.url);
 
 		// opening the worker root in a browser: show a status page instead
-		// of forwarding a route-less request to the Cloudflare API
+		// of forwarding a route-less request to the Cloudflare API.
+		// CORS headers are included so the wizard can probe this page.
 		if (url.pathname === '/' || url.pathname === '') {
 			return new Response(LANDING_HTML, {
-				headers: { 'Content-Type': 'text/html; charset=utf-8' }
+				headers: { 'Content-Type': 'text/html; charset=utf-8', ...CORS_HEADERS }
 			});
 		}
 
