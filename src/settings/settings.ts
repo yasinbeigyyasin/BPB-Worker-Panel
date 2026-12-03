@@ -19,8 +19,8 @@ Object.assign(globalThis, {
     _TR_CAP_: atob('VHJvamFu'),
     _SS_: atob('c2hhZG93c29ja3M='),
     _V2_: atob('djJyYXk='),
-    _project_: atob('QlBC'),
-    _project_SM_: atob('YnBi'),
+    _project_: atob('WmFtbg=='),
+    _project_SM_: atob('emFtbg=='),
     _repo_: atob('aHR0cHM6Ly9naXRodWIuY29tL2JpYS1wYWluLWJhY2hlL0JQQi1Xb3JrZXItUGFuZWw='),
     _wizard_repo_: atob('aHR0cHM6Ly9naXRodWIuY29tL2JpYS1wYWluLWJhY2hlL0JQQi1XaXphcmQ='),
     _website_: atob('aHR0cHM6Ly9iaWEtcGFpbi1iYWNoZS5naXRodWIuaW8vQlBCLVdvcmtlci1QYW5lbC8='),
@@ -29,7 +29,7 @@ Object.assign(globalThis, {
 
 export function init(request: Request, env: Env) {
     if(env.UUID || env.TR_PASS || typeof EMBEDED_SETTINGS === 'undefined') {
-        throw new Error(`BPB Panel v5 can only be installed using <a href="${_wizard_repo_}/secrets" target="_blank">BPB Wizard v3</a> or later.`);
+        throw new Error(`Zamn Panel v5 can only be installed using <a href="${_wizard_repo_}/secrets" target="_blank">BPB Wizard v3</a> or later.`);
     }
     
     const { pathname, origin, searchParams, hostname } = new URL(request.url);
