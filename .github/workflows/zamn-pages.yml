@@ -23,11 +23,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       diag_preflight: ${{ steps.diag.outputs.preflight }}
       diag_verify_get: ${{ steps.diag.outputs.verify_get }}
       diag_accounts_get: ${{ steps.diag.outputs.accounts_get }}
       diag_ips_get: ${{ steps.diag.outputs.ips_get }}
+      diag_smoke: ${{ steps.diag.outputs.smoke_test }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,6 +38,8 @@ jobs:
       - name: CORS diagnostics (temporary)
         id: diag
         run: |
+          mkdir -p .diag
+          : > .diag/cors.txt
           probe() {
             local name="$1"; shift
             local out summary
@@ -44,11 +49,19 @@ jobs:
               summary="NO_MATCH: $(printf '%s\n' "$out" | head -3 | tr -d '\r\n' | cut -c1-300)"
             fi
             echo "${name}=${summary}" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "${name}=${summary}" >> .diag/cors.txt
           }
           probe preflight -X OPTIONS 'https://api.cloudflare.com/client/v4/user/tokens/verify' -H 'Origin: https://yasinbeigyyasin.github.io' -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: authorization'
           probe verify_get 'https://api.cloudflare.com/client/v4/user/tokens/verify' -H 'Origin: https://yasinbeigyyasin.github.io' -H 'Authorization: Bearer dummy'
           probe accounts_get 'https://api.cloudflare.com/client/v4/accounts?per_page=1' -H 'Origin: https://yasinbeigyyasin.github.io' -H 'Authorization: Bearer dummy'
           probe ips_get 'https://api.cloudflare.com/client/v4/ips' -H 'Origin: https://yasinbeigyyasin.github.io'
+          echo "smoke_test=outputs_work" >> "$GITHUB_OUTPUT"
+
+          git config user.name "cors-diag"
+          git config user.email "diag@localhost"
+          git add .diag/cors.txt
+          git commit -q -m "diag: CORS probe results [skip ci]" || true
+          git push -q origin "HEAD:refs/heads/arena/614805e9-bpb-worker-panel" || echo "push failed"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
